@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 import { sha256 } from "./hash.mjs";
 import { writeFileAtomic } from "./fsutil.mjs";
 import { readDraft } from "./draft.mjs";
+import { readSequenceDraft, sequenceFilesDecl } from "./sequence-draft.mjs";
 import { loadWritingSpec, lintBlock, withoutAbsolutePaths, formOf } from "./check.mjs";
 import { openLedger, priorLines, ledgerDraftKey, ledgerVerdict, changedFiles } from "./ledger.mjs";
 import { truncate } from "./stations/util.mjs";
@@ -90,6 +91,9 @@ export function buildPacket(judge, specPathArg, spec, draft, specSha, variant) {
     spec: specPathArg,
     spec_sha256: specSha,
     draft: draft.path,
+    // A draft joined from writing.form.sequence.files names the entries it was joined from, so
+    // record reads the same joined bytes back instead of the first file alone (hyperspec#3).
+    ...(draft.sources ? { draft_sequence: sequenceFilesDecl(spec) } : {}),
     draft_sha256: draft.sha256,
     rubric: parts.rubric,
     instructions: judge.instructions,
@@ -112,12 +116,18 @@ export function buildPacket(judge, specPathArg, spec, draft, specSha, variant) {
 // one, and writes nothing in that case.
 export function prepareJudges(specPathArg, draftPathArg, outDirArg, { only, force = false } = {}) {
   if (!present(specPathArg)) return { usage: true, error: "judge prepare needs a spec path" };
-  if (!present(draftPathArg)) return { usage: true, error: "judge prepare needs --draft <file>" };
-  if (!present(outDirArg)) return { usage: true, error: "judge prepare needs --out <dir>" };
+  const needsDraft = { usage: true, error: "judge prepare needs --draft <file>" };
+  if (!present(outDirArg) && present(draftPathArg)) return { usage: true, error: "judge prepare needs --out <dir>" };
 
+  // With no --draft, a spec that lists writing.form.sequence.files is judged on those files joined
+  // in reading order, the same draft and the same sha256 `check` grades (src/sequence-draft.mjs), so
+  // nobody hand-joins the parts and leaves a part's front matter in the middle (hyperspec#3).
   const loaded = loadWritingSpec(specPathArg, "judge prepare");
+  if (!present(draftPathArg) && (loaded.usage || !sequenceFilesDecl(loaded.spec).length)) return needsDraft;
+  if (!present(outDirArg)) return { usage: true, error: "judge prepare needs --out <dir>" };
   if (loaded.usage) return loaded;
   const { spec } = loaded;
+  const fromSequence = !present(draftPathArg);
 
   let judges = JUDGES;
   if (only && only.length) {
@@ -136,8 +146,8 @@ export function prepareJudges(specPathArg, draftPathArg, outDirArg, { only, forc
   const blocked = lintBlock(spec, specPathArg);
   if (blocked) return blocked;
 
-  const draft = readDraft(draftPathArg);
-  if (!draft) return { usage: true, error: `cannot read draft: ${draftPathArg}` };
+  const draft = fromSequence ? readSequenceDraft(spec, specPathArg) : readDraft(draftPathArg);
+  if (!draft) return { usage: true, error: fromSequence ? `writing.form.sequence.files matches no file: ${sequenceFilesDecl(spec).join(", ")}` : `cannot read draft: ${draftPathArg}` };
   const specSha = sha256(readFileSync(resolve(specPathArg)));
 
   const files = [];
@@ -207,8 +217,9 @@ export function recordJudgment(packetPathArg, verdictPathArg) {
   const loaded = loadWritingSpec(packet.spec, "judge record");
   if (loaded.usage) return { usage: true, error: `the packet's spec: ${loaded.error}` };
   const { spec } = loaded;
-  const draft = readDraft(packet.draft);
-  if (!draft) return { usage: true, error: `cannot read the packet's draft: ${packet.draft}` };
+  const fromSequence = Array.isArray(packet.draft_sequence);
+  const draft = fromSequence ? readSequenceDraft(spec, packet.spec) : readDraft(packet.draft);
+  if (!draft) return { usage: true, error: `cannot read the packet's draft: ${fromSequence ? packet.draft_sequence.join(", ") : packet.draft}` };
 
   // A station with variants (the panel) names its variant in the packet; record rebuilds the packet
   // for that variant, so the name is checked like every other byte of it.
@@ -301,7 +312,8 @@ export function recordJudgment(packetPathArg, verdictPathArg) {
   const ledger = openLedger(spec);
   if (ledger?.warning) ledgerWarning = ledger.warning;
   else if (ledger) {
-    const draftKey = ledgerDraftKey(spec.dir, packet.draft);
+    // A sequence is keyed by its files entry as the spec writes it, as check keys it.
+    const draftKey = fromSequence ? sequenceFilesDecl(spec).join(", ") : ledgerDraftKey(spec.dir, packet.draft);
     // packet_sha256: the hash of what the judge was shown, taken over the packet with its two paths
     // written as the ledger writes them (relative to the spec's folder), so the same packet
     // prepared from another folder, or as ./draft.md, hashes the same and a path's spelling can

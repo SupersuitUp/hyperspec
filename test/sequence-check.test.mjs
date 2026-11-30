@@ -118,3 +118,34 @@ test("lint: every sequence key present has to be usable", () => {
     assert.ok(found.includes(`${id} ${testNo}`), `${id}: ${found.join(", ")}`);
   }
 });
+
+// SupersuitUp/hyperspec#3: judge prepare required --draft and refused a glob, so a sequential work
+// was hand-joined for its judges: part 2's front matter landed mid-draft (a judge read its summary as
+// prose), and the packets carried a draft_sha256 no check ever writes, so ready could never match a
+// judge line to a check of the same bytes. With no --draft, judge prepare reads the same joined
+// draft check grades, and judge record reads it back the same way.
+test("judge prepare with no --draft judges the joined sequence check grades, same bytes, front matter blanked", () => {
+  const d = copy();
+  const c = hyperspec(["check", "course.hyperspec.md", "--json"], d);
+  assert.equal(c.status, 0, c.stdout + c.stderr);
+  const checkLine = JSON.parse(readFileSync(join(d, "course", "runs.jsonl"), "utf8").trim().split("\\n").at(-1));
+  mkdirSync(join(d, "judge"));
+  const p = hyperspec(["judge", "prepare", "course.hyperspec.md", "--out", "judge", "--only", "doctor", "--json"], d);
+  assert.equal(p.status, 0, p.stdout + p.stderr);
+  const packet = JSON.parse(readFileSync(join(d, "judge", "doctor.packet.json"), "utf8"));
+  assert.equal(packet.draft_sha256, checkLine.draft_sha256, "the packet judges the bytes check graded");
+  assert.doesNotMatch(JSON.stringify(packet.inputs), /title: \\"Bread from zero, Part 2/, "part 2's front matter is not prose");
+  assert.match(JSON.stringify(packet.inputs), /Part 1 made a dough/, "part 2's body is in the draft");
+  writeFileSync(join(d, "judge", "doctor.verdict.json"), "{}");
+  const r = hyperspec(["judge", "record", "judge/doctor.packet.json", "--verdict", "judge/doctor.verdict.json", "--json"], d);
+  const out = JSON.parse(r.stdout);
+  assert.notEqual(out.stale, true, "record reads the same joined draft back, so the packet is not stale");
+});
+
+test("judge prepare with no --draft on a spec with no sequence still asks for --draft", () => {
+  const d = copy();
+  mkdirSync(join(d, "judge"));
+  const p = hyperspec(["judge", "prepare", "essay.hyperspec.md", "--out", "judge"], d);
+  assert.equal(p.status, 2);
+  assert.match(p.stderr, /judge prepare needs --draft <file>/);
+});

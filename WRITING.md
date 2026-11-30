@@ -1346,6 +1346,11 @@ every blind test against an answer key the judge never saw, and keeps the record
 npx @supersuit/hyperspec judge prepare essay.hyperspec.md --draft essay/draft.md --out essay/judge
 ```
 
+A spec that lists `form.sequence.files` needs no `--draft` here either: the judges get the files
+joined in reading order, each file's front matter blanked, with the same `draft_sha256` `check`
+writes, and the packet names the entries as `draft_sequence` so `judge record` reads the same bytes
+back.
+
 ```
 essay/judge/doctor.packet.json
 essay/judge/lineup.packet.json

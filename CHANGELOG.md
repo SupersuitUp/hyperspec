@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- **`judge prepare` reads a sequential work the way `check` does (#3).** With no `--draft`, a spec
+  that lists `writing.form.sequence.files` is judged on those files joined in reading order, each
+  file's front matter blanked, with the same `draft_sha256` check writes. The packet names the
+  entries as `draft_sequence`, and `judge record` reads the same joined bytes back and keys the
+  ledger line by the files entry, as check does. A spec with no sequence still needs `--draft`.
+
+DETECTOR: judging part 2 of a three-part book meant hand-joining the parts; part 2's front matter
+landed mid-draft and a judge read its `summary:` as a use before definition, and the packets carried
+a `draft_sha256` no check writes, so `ready` could never match them.
+
+REMEDY: `prepareJudges` and `recordJudgment` read `readSequenceDraft` when there is no draft file.
+Tests: `test/sequence-check.test.mjs`.
+
 ## 0.15.0 (2026-10-16)
 
 The author judge, and the reader judge reading a whole reader folder.

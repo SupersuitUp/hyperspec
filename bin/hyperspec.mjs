@@ -64,7 +64,9 @@ const HELP = `hyperspec <command> [options]
                                passed on the same bytes, and that check came after the last of
                                those judge lines, so panel findings were triaged and held
                                exit 0 ready, 1 not ready (each missing step listed), 2 usage
-  judge prepare <spec> --draft <file> --out <dir> [--only a,b] [--force] [--json]
+  judge prepare <spec> [--draft <file>] --out <dir> [--only a,b] [--force] [--json]
+                               with no --draft, a spec listing writing.form.sequence.files is judged
+                               on those files joined in order, the same draft check grades;
                                needs a writing spec that passes lint (exits with lint's own code
                                otherwise); writes one <station>.packet.json per applicable
                                judgment station (or the --only subset) into <dir>: the rubric from
@@ -589,7 +591,6 @@ if (cmd === "judge") {
       process.exit(2);
     };
     if (!specPath) usage("judge prepare needs a spec path");
-    if (!parsed.values["--draft"]) usage("judge prepare needs --draft <file>");
     if (!parsed.values["--out"]) usage("judge prepare needs --out <dir>");
     let only;
     if (parsed.values["--only"] !== undefined) {
