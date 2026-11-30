@@ -17,6 +17,16 @@ function readSpec(abs, given) {
 
 const strip = ({ bytes, ...spec }) => spec;
 
+// The usage error a command gives when the spec's form could not be loaded, or null. A form that
+// is missing, unreadable or not a form merges nothing, and profile: writing usually lives in the
+// form, so a profile check would blame the profile for what the form did (hyperspec#5). This names
+// the form, why, and the fix; from a checkout somewhere else, a relative form path that resolves to
+// nothing is the whole story (superwrite#2). Shared by loadWritingSpec and triage's inlined copy.
+export function formLoadError(spec, command) {
+  const f = (spec?.formFindings ?? []).find((x) => ["form-missing", "form-unreadable", "form-not-a-form"].includes(x.id));
+  return f ? `${command}: the spec's ${f.message}. ${f.fix}` : null;
+}
+
 export function loadSpec(path) {
   const spec = readSpec(resolve(path), path);
   if (spec.error || !("form" in spec.data)) return strip(spec);

@@ -13,7 +13,7 @@
 
 import { appendFileSync, readFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve } from "node:path";
-import { loadSpec } from "./load.mjs";
+import { loadSpec, formLoadError } from "./load.mjs";
 import { lintSpec } from "./rules.mjs";
 import { score, exitCode } from "./score.mjs";
 import { sha256 } from "./hash.mjs";
@@ -75,6 +75,8 @@ export function runStation(station, spec, draft, ctx) {
 export function loadWritingSpec(specPathArg, command) {
   const spec = loadSpec(specPathArg);
   if (spec.error) return { usage: true, error: spec.error };
+  const formError = formLoadError(spec, command);
+  if (formError) return { usage: true, error: formError };
   if (str(spec.data?.profile) !== "writing") return { usage: true, error: `${command} needs a writing spec (profile: writing)` };
   return { spec };
 }

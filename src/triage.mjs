@@ -33,7 +33,7 @@ import { maskCode, truncate } from "./stations/util.mjs";
 import { str } from "./placeholder.mjs";
 import { readDraft } from "./draft.mjs";
 import { readSequenceDraft, sequenceFilesDecl } from "./sequence-draft.mjs";
-import { loadSpec } from "./load.mjs";
+import { loadSpec, formLoadError } from "./load.mjs";
 
 export const TRIAGE_FILE = "triage.jsonl";
 export const DISPOSITIONS = Object.freeze(["taken", "kept", "already-true", "open"]);
@@ -112,6 +112,8 @@ export function triageContext(specPathArg, draftPathArg, command) {
   // module's station, so importing it here would be a cycle.
   const spec = loadSpec(specPathArg);
   if (spec.error) return { usage: true, error: spec.error };
+  const formError = formLoadError(spec, command);
+  if (formError) return { usage: true, error: formError };
   if (str(spec.data?.profile) !== "writing") return { usage: true, error: `${command} needs a writing spec (profile: writing)` };
   if (present(draftPathArg)) {
     const draft = readDraft(draftPathArg);

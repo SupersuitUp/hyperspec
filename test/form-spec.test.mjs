@@ -325,3 +325,29 @@ test("a work whose merged spec breaks a station fails check like any other: the 
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /fail \[station-sequence-front-matter-missing\]/);
 });
+
+// SupersuitUp/hyperspec#5: a spec whose form could not be loaded got "needs a writing spec (profile:
+// writing)", because profile: writing usually lives in the form and nothing was merged. The real
+// cause is the form, and from a worktree outside the repo's parent folder (superwrite#2) it was the
+// only clue. Every command that loads a writing spec now names the form and why it failed.
+test("a writing spec whose form is missing, unreadable or not a form names the form, not the profile", async () => {
+  const { loadWritingSpec } = await import("../src/check.mjs");
+  const cases = [
+    [{ form: null }, /form "form\.md" does not exist or is not a file/],
+    [{ form: "---\nnot: [valid\n---\n" }, /form "form\.md" cannot be read/],
+    [{ form: core({ kind: "note", profile: "writing" }) }, /form "form\.md" is kind "note", not form/],
+  ];
+  for (const [opts, want] of cases) {
+    const { dir } = setup(opts);
+    const r = loadWritingSpec(join(dir, "work.md"), "check");
+    assert.equal(r.usage, true);
+    assert.match(r.error, want);
+    assert.match(r.error, /^check: /);
+    assert.doesNotMatch(r.error, /needs a writing spec/);
+  }
+  const { triageContext } = await import("../src/triage.mjs");
+  assert.match(triageContext(join(setup({ form: null }).dir, "work.md"), "ex.md", "triage status").error, /^triage status: the spec's form "form\.md" does not exist/);
+  const out = cli(["check", "work.md", "--draft", "ex.md"], setup({ form: null }).dir);
+  assert.equal(out.status, 2);
+  assert.match(out.stderr + out.stdout, /form "form\.md" does not exist/);
+});

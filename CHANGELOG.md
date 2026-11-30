@@ -15,6 +15,18 @@ a `draft_sha256` no check writes, so `ready` could never match them.
 REMEDY: `prepareJudges` and `recordJudgment` read `readSequenceDraft` when there is no draft file.
 Tests: `test/sequence-check.test.mjs`.
 
+- **A spec whose form cannot be loaded says so (#5).** Every command that loads a writing spec
+  (`check`, `judge`, `ready`, `triage`, ...) now answers a missing, unreadable or not-a-form `form:`
+  with `<command>: the spec's form "<path>" does not exist or is not a file. <fix>` (or cannot be
+  read, or is not kind form), instead of `needs a writing spec (profile: writing)`.
+
+DETECTOR: the profile usually lives in the form, so a form that did not load merged nothing and the
+error blamed the profile; from a worktree outside the repo's parent folder (superwrite#2) the
+form's relative path resolved to nothing and that message was the only clue.
+
+REMEDY: `formLoadError(spec, command)` in `src/load.mjs`, used by `loadWritingSpec` and by
+triage's inlined copy of it. Tests: `test/form-spec.test.mjs`.
+
 ## 0.15.0 (2026-10-16)
 
 The author judge, and the reader judge reading a whole reader folder.
