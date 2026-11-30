@@ -137,6 +137,21 @@ test("an unrelated name, or one that only starts with a speaker's first word, do
   assert.equal(garyson.status, "pass", JSON.stringify(garyson.findings));
 });
 
+// SupersuitUp/hyperspec#4: the sentence did not end after a quote closing on its own terminal
+// punctuation, so the NEXT sentence's name read as the quote's speaker ("Maya says what she wants:
+// "Show me every job." Pluma builds a small tracker." was attributed to Pluma).
+test("a name in the sentence after a quote that ends in its own period is not the quote's speaker", () => {
+  const { spec } = setup();
+  const r = run(spec, draftOf('Gary Sheng put it this way: "A spec that a linter can check is a different object." Wilson nodded.\n'));
+  assert.equal(r.status, "pass", JSON.stringify(r.findings));
+  const w = run(spec, draftOf('Wilson told me: "I stopped writing the weekly update by hand in August." Gary laughed.\n'));
+  assert.equal(w.status, "pass", JSON.stringify(w.findings));
+  // a lowercase word after the quote is still the same sentence, and still attributes
+  const same = run(spec, draftOf('"I stopped writing the weekly update by hand in August." said Gary, wrongly.\n'));
+  assert.equal(same.status, "fail");
+  assert.equal(same.findings[0].id, "station-quotes-misattributed");
+});
+
 test("the speaker name is matched case-insensitively", () => {
   const { spec } = setup();
   const r = run(spec, draftOf('As WILSON told me, "I stopped writing the weekly update by hand in August."\n'));

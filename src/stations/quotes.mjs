@@ -117,10 +117,18 @@ export function speakerPattern(value) {
 }
 
 // The text of every sentence the span overlaps, with the span itself blanked out.
+//
+// A quote that ends on its own terminal punctuation, followed by a space and a capital, ends its
+// sentence for ATTRIBUTION: `Maya says what she wants: "Show me every job." Pluma builds a small
+// tracker.` read "Pluma" as the speaker, because the sentence splitter never breaks after a closing
+// quote (hyperspec#4). The splitter is left alone on purpose: it also cuts materials into marked
+// segments, and moving its boundaries would make every marking on such a material stale. So only
+// the context after the span stops there.
 function attributionContext(text, sentences, span) {
   const over = sentences.filter((s) => s.start < span.end && s.end > span.start);
   const from = over.length ? Math.min(span.start, over[0].start) : span.start;
-  const to = over.length ? Math.max(span.end, over[over.length - 1].end) : span.end;
+  let to = over.length ? Math.max(span.end, over[over.length - 1].end) : span.end;
+  if (/[.?!]$/.test(span.inner.trimEnd()) && /^\s+\p{Lu}/u.test(text.slice(span.end, to))) to = span.end;
   return `${text.slice(from, span.start)} ${text.slice(span.end, to)}`;
 }
 

@@ -27,6 +27,18 @@ form's relative path resolved to nothing and that message was the only clue.
 REMEDY: `formLoadError(spec, command)` in `src/load.mjs`, used by `loadWritingSpec` and by
 triage's inlined copy of it. Tests: `test/form-spec.test.mjs`.
 
+- **The quotes station no longer reads the next sentence's name as a quote's speaker (#4).** A
+  quoted span that ends on its own `.`, `?` or `!`, followed by a space and a capital, ends its
+  sentence for attribution, so `Maya says: "Show me every job." Pluma builds a small tracker.` is
+  no longer attributed to Pluma. The sentence splitter itself is unchanged, because it also cuts
+  materials into marked segments and moving its boundaries would make existing markings stale.
+
+DETECTOR: four example prompts in a book with `writing.quotes.examples: true` failed
+`station-quotes-unmatched` until the following sentence was reworded not to name a speaker.
+
+REMEDY: `attributionContext` in `src/stations/quotes.mjs` stops the after-context at such a span.
+Tests: `test/station-quotes.test.mjs`.
+
 ## 0.15.0 (2026-10-16)
 
 The author judge, and the reader judge reading a whole reader folder.
