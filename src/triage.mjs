@@ -267,6 +267,7 @@ const ATX = /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/;
 const LIST = /^( {0,3})([-*+]|\d+[.)])[ \t]+(.*)$/;
 const BOLD_LABEL = /^[ \t]*(?:\*\*([^*]+?)\*\*|__([^_]+?)__)[ \t]*:?[ \t]*(.*)$/;
 const PLAIN_LABEL = /^[ \t]*([A-Za-z]+)[ \t]*:[ \t]*(.*)$/;
+const BARE_LABEL = /^[ \t]*([A-Za-z]+)[ \t]*$/;
 
 // A label at the start of `text`: bold ("**Improve:**", "**Missing**") or a plain word with a colon
 // ("Remove: ..."), naming one of the four kinds. { kind, rest } or null.
@@ -275,6 +276,10 @@ function labelAt(text) {
   if (b && kindOf(b[1] ?? b[2])) return { kind: kindOf(b[1] ?? b[2]), rest: b[3].trim() };
   const p = PLAIN_LABEL.exec(text);
   if (p && kindOf(p[1])) return { kind: kindOf(p[1]), rest: p[2].trim() };
+  // A bare label on its own line ("Good", "Improve"), as text copied out of a rendered review page
+  // has it: no heading, no bold, no colon. The whole line must be the one word (hyperspec#1).
+  const bare = BARE_LABEL.exec(text);
+  if (bare && kindOf(bare[1])) return { kind: kindOf(bare[1]), rest: "" };
   return null;
 }
 const QUOTED = /"([^"\n]+)"|“([^“”\n]+)”/g;

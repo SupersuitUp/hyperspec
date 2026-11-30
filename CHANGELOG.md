@@ -39,6 +39,15 @@ DETECTOR: four example prompts in a book with `writing.quotes.examples: true` fa
 REMEDY: `attributionContext` in `src/stations/quotes.mjs` stops the after-context at such a span.
 Tests: `test/station-quotes.test.mjs`.
 
+- **`triage import` reads a bare label line (#1).** A line that is exactly `Good`, `Improve`,
+  `Improvement(s)`, `Missing` or `Remove` (any case, optional colon) sets the kind for what follows,
+  as a heading label does. Text copied out of a rendered review page has its labels this way.
+
+DETECTOR: the first real three-reader review imported all 43 items as `note`, so 14 items of praise
+had to be answered as already-true.
+
+REMEDY: `labelAt` in `src/triage.mjs` accepts the bare form. Tests: `test/triage.test.mjs` (GUARD).
+
 ## 0.15.0 (2026-10-16)
 
 The author judge, and the reader judge reading a whole reader folder.

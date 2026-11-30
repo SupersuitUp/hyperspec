@@ -293,6 +293,35 @@ test("import adds each finding once, takes evidence from a quote found in the dr
   assert.match(again.stdout, /0 findings added to triage \(triage\.jsonl\), 4 already there/);
 });
 
+// hyperspec#1: text copied out of a rendered review page has its kind labels on bare lines (no
+// heading, no bold, no colon), and every item imported as a note: 14 items of praise had to be
+// answered as already-true.
+test("GUARD: bare label lines (Good, Improve, Missing, Remove) set the kind like a heading does", () => {
+  const review = [
+    "# Reader one",
+    "",
+    "Good",
+    "- The opening names the problem in one line.",
+    "- The example is concrete.",
+    "Improve",
+    "- Section two runs long.",
+    "missing:",
+    "- No word on cost.",
+    "REMOVE",
+    "- The last paragraph repeats the first.",
+    "",
+    "Good point about the close, though it could be shorter.",
+  ].join("\n");
+  const r = parseReview(review);
+  assert.equal(r.praise, 2);
+  assert.deepEqual(r.findings.map((f) => [f.reader, f.kind, f.text]), [
+    ["Reader one", "improve", "Section two runs long."],
+    ["Reader one", "missing", "No word on cost."],
+    ["Reader one", "remove", "The last paragraph repeats the first."],
+    ["Reader one", "remove", "Good point about the close, though it could be shorter."],
+  ]);
+});
+
 test("GUARD: a review with nothing to answer imports nothing: exit 1", () => {
   const w = setupWith([]);
   writeFileSync(join(w.dir, "review.md"), "# Notes\n\n**Good:** all of it.\n");

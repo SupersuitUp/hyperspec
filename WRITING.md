@@ -1998,7 +1998,8 @@ the editor's review: 3 findings added to triage (story/triage.jsonl); 1 item of 
 ```
 
 A heading names the reader of the points under it. A label (`Good`, `Improve`, `Improvement`,
-`Missing` or `Remove`, as a heading, a bold line, or a word and a colon starting a line or a list
+`Missing` or `Remove`, as a heading, a bold line, the word alone on its line (as text copied out of
+a rendered review page has it), or a word and a colon starting a line or a list
 item) sets the kind of what follows. Each list item, with its indented lines, is one finding, and
 so is a paragraph under a label; an introduction under no label is not. What is good is counted
 and left out, since there is nothing to answer. A finding's evidence is the first quoted span, in
