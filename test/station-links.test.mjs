@@ -44,7 +44,7 @@ test("a non-http/https/mailto scheme fails as a bad scheme", () => {
   const result = run({ dir }, draft);
   assert.equal(result.status, "fail");
   assert.equal(result.findings[0].id, "station-links-bad-scheme");
-  assert.match(result.findings[0].message, /scheme that is not http, https or mailto/);
+  assert.match(result.findings[0].message, /scheme that is not http, https, mailto, tel or sms/);
 });
 
 test("a mailto: link with a real address passes", () => {
@@ -60,6 +60,29 @@ test("a mailto: link with no address fails", () => {
   const result = run({ dir }, draft);
   assert.equal(result.status, "fail");
   assert.equal(result.findings[0].id, "station-links-malformed");
+});
+
+test("tel: and sms: links with a number pass, a body included", () => {
+  const dir = tempDir("hs-links-");
+  const draft = draftIn(
+    dir,
+    "[Call us](tel:+15555550100) or [text us](sms:+15555550100?&body=I%20read%20it).",
+  );
+  const result = run({ dir }, draft);
+  assert.equal(result.status, "pass");
+  assert.deepEqual(result.findings, []);
+});
+
+test("a tel: or sms: link with no number fails as malformed", () => {
+  const dir = tempDir("hs-links-");
+  const draft = draftIn(dir, "[Call](tel:) or [text](sms:?body=hi).");
+  const result = run({ dir }, draft);
+  assert.equal(result.status, "fail");
+  assert.equal(result.findings.length, 2);
+  for (const f of result.findings) {
+    assert.equal(f.id, "station-links-malformed");
+    assert.match(f.message, /no number/);
+  }
 });
 
 test("a relative link to a file that exists next to the draft passes", () => {

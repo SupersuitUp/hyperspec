@@ -1,6 +1,6 @@
 // Station "links" (hyperspec 0.6). Checks every Markdown link and
 // every bare http(s):// URL in the draft: an absolute http/https URL must be well-formed (a real
-// host), a mailto: link must carry an address, any other scheme fails outright, a link rooted at
+// host), a mailto: link must carry an address, a tel: or sms: link a number, any other scheme fails outright, a link rooted at
 // "/" is site-root-relative and warns rather than resolving locally (there is
 // no site root here to resolve it against), and any other relative link must resolve to a file
 // that actually exists, relative to the DRAFT's own directory (never the spec's). No network
@@ -136,6 +136,9 @@ function classify(withoutAnchor) {
   const scheme = m[1].toLowerCase();
   if (scheme === "http" || scheme === "https") return { kind: "http", scheme };
   if (scheme === "mailto") return { kind: "mailto" };
+  // A phone link ("call us", "text us") is a real destination in a book or a page, so it is
+  // held to the same bar as mailto: it must carry a number.
+  if (scheme === "tel" || scheme === "sms") return { kind: "phone", scheme };
   return { kind: "other-scheme", scheme };
 }
 
@@ -160,6 +163,10 @@ function checkUrl(url, draftDirAbs) {
   if (c.kind === "mailto") {
     const address = withoutAnchor.slice("mailto:".length).split("?")[0].trim();
     return address ? null : "malformed-mailto";
+  }
+  if (c.kind === "phone") {
+    const number = withoutAnchor.slice(c.scheme.length + 1).split("?")[0].trim();
+    return number ? null : "malformed-phone";
   }
   if (c.kind === "other-scheme") return "bad-scheme";
 
@@ -188,11 +195,17 @@ const REASON = {
     text: (url) => `link "${url}" is a mailto: link with no address`,
     fix: "Add a real address after mailto:, or remove the link.",
   },
+  "malformed-phone": {
+    id: "station-links-malformed",
+    severity: "fail",
+    text: (url) => `link "${url}" is a tel: or sms: link with no number`,
+    fix: "Add a real number after tel: or sms:, or remove the link.",
+  },
   "bad-scheme": {
     id: "station-links-bad-scheme",
     severity: "fail",
-    text: (url) => `link "${url}" uses a scheme that is not http, https or mailto`,
-    fix: "Use an http(s):// URL, a mailto: link, or a path relative to the draft.",
+    text: (url) => `link "${url}" uses a scheme that is not http, https, mailto, tel or sms`,
+    fix: "Use an http(s):// URL, a mailto:, tel: or sms: link, or a path relative to the draft.",
   },
   "root-relative": {
     id: "station-links-root-relative",

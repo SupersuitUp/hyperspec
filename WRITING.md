@@ -1078,8 +1078,8 @@ the network, so it cannot tell you a URL is live.
 
 | Id | Severity | Meaning |
 |---|---|---|
-| `station-links-malformed` | fail | an http or https URL with no host (a bare `https://` included), or a `mailto:` with no address |
-| `station-links-bad-scheme` | fail | a scheme other than http, https or mailto |
+| `station-links-malformed` | fail | an http or https URL with no host (a bare `https://` included), a `mailto:` with no address, or a `tel:` or `sms:` with no number |
+| `station-links-bad-scheme` | fail | a scheme other than http, https, mailto, tel or sms |
 | `station-links-broken-relative` | fail | a relative link names no file beside the draft |
 | `station-links-root-relative` | warn | a link starting with `/`, which cannot be resolved without the site |
 | `station-links-undefined-reference` | fail | a full or collapsed reference link whose label has no definition |

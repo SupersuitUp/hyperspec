@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **`links` accepts `tel:` and `sms:` links that carry a number.** A book or page that ends with
+  "call us" or "text us" now passes; a `tel:` or `sms:` with no number fails as
+  `station-links-malformed`, the same bar mailto holds. Any other scheme still fails.
+
+DETECTOR: The Superintelligent CEO's closing call and text links failed `station-links-bad-scheme`,
+so the book's check could never pass with its real contact links in it, and the station offered no
+way to allow them.
+
+REMEDY: `classify` returns a `phone` kind for tel and sms, and `checkUrl` requires a number.
+Tests: `test/station-links.test.mjs`.
+
 - **`judge prepare` reads a sequential work the way `check` does (#3).** With no `--draft`, a spec
   that lists `writing.form.sequence.files` is judged on those files joined in reading order, each
   file's front matter blanked, with the same `draft_sha256` check writes. The packet names the
