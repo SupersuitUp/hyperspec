@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.1 (2026-12-09)
 
 - **`links` accepts `tel:` and `sms:` links that carry a number.** A book or page that ends with
   "call us" or "text us" now passes; a `tel:` or `sms:` with no number fails as
