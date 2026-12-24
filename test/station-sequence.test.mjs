@@ -163,6 +163,18 @@ test("GUARD: the shorter term on its own still counts, beside the longer term", 
   assert.equal(r.findings[0].line, text.split("\n").findIndex((l) => l.includes("Pick a level")) + 1);
 });
 
+// A link's address is not prose (0.15.2). A book linked a page at a site named after a word Lesson 26 defines, and Lessons
+// 4, 9 and 22 failed for using that word, with nothing on the page a reader could see.
+test("GUARD: a term inside a link's address is not a use; the link's words still are", () => {
+  const hidden = "See [the page](https://gadget.example/gadget), <https://gadget.example>,\nhttps://gadget.example/a and [two][g].\n\n[g]: https://gadget.example/b";
+  const r = check(book(lesson(1, ["Widget"], hidden), lesson(2, ["Gadget"], "A gadget.")));
+  assert.deepEqual(ids(r), [], JSON.stringify(r.findings));
+  const text = book(lesson(1, ["Widget"], "A widget.\nSee [the gadget](https://x.example)."), lesson(2, ["Gadget"], "A gadget."));
+  const said = check(text);
+  assert.deepEqual(ids(said), ["station-sequence-used-before-defined"]);
+  assert.equal(said.findings[0].line, text.split("\n").findIndex((l) => l.includes("See [the gadget]")) + 1);
+});
+
 test("longerTerms maps each term to the defined terms that contain it; maskLonger keeps line breaks", () => {
   const m = longerTerms(["level", "thinking level", "levels of care", "top-level", "deep thinking level"]);
   assert.deepEqual(m.get("level"), ["deep thinking level", "thinking level"]);

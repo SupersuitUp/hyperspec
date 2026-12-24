@@ -12,7 +12,7 @@
 // The guards, every one deterministic:
 //   sections   every unit carries each of sequence.sections, as a "**Label:**" line or a heading
 //   defined    every term is defined in exactly one unit's terms section
-//   order      no unit uses a term before the unit that defines it; code is not prose, the terms
+//   order      no unit uses a term before the unit that defines it; code and a link's address are not prose, the terms
 //              section is not a use, and neither is the unit's closing teaser (a "**<teaser>" line
 //              and everything after it). Words in audience.knows and sequence.knows are exempt:
 //              listing a word there is a decision that the reader already has it
@@ -43,7 +43,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { str } from "../placeholder.mjs";
-import { maskCode } from "./util.mjs";
+import { maskCode, maskRanges } from "./util.mjs";
 
 export const name = "sequence";
 
@@ -187,13 +187,19 @@ export function outlineTerms(text) {
   return out;
 }
 
-// The unit's prose as the order and pointer guards read it: code masked and the closing teaser
+// A link's address is markup a reader never sees, so a word inside it is not a use: the target of
+// "[words](target)", a "[ref]: target" line, and any bare or angle-bracketed web address. The link's
+// own words stay. Lengths and line breaks are kept.
+const ADDRESS_RE = /(?<=\]\()[^)\n]*(?=\))|(?<=^ {0,3}\[[^\]\n]+\]:[ \t]*)\S+|https?:\/\/[^\s)>\]]*/gm;
+const maskAddresses = (text) => maskRanges(text, [...text.matchAll(ADDRESS_RE)].map((m) => ({ start: m.index, end: m.index + m[0].length })));
+
+// The unit's prose as the order and pointer guards read it: code and link addresses masked, and the closing teaser
 // (from its "**<teaser>" line to the unit's end) blanked, lines kept so a position still maps to a
 // line. withTerms false blanks the terms section too, for the order guard: a unit's terms section
 // is where it defines words, and a reminder there names an earlier unit's word on purpose. The
 // pointer guard keeps it, since "(Lesson 18 covers this)" in a definition is still a pointer.
 function proseOf(unit, seq, { withTerms }) {
-  const lines = maskCode(unit.text).split("\n");
+  const lines = maskAddresses(maskCode(unit.text)).split("\n");
   const range = withTerms ? null : termsRange(unit, seq.termsSection);
   if (range) for (let i = range.start; i < range.end; i++) lines[i] = "";
   const teaserRe = new RegExp(`^[ \\t]*\\*\\*${escapeRe(seq.teaser)}`, "i");

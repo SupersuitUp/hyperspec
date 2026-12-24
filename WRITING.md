@@ -1246,7 +1246,8 @@ use "context", and "skills" does not use "skill". A word inside a longer defined
 use of the shorter one: with "level" and "thinking level" both defined, "thinking level" and
 "thinking levels" use only "thinking level", while "level" on its own still uses "level". The quiz
 rules read a question the same way. Code is not prose: fenced blocks and inline code
-never count as a use, so `@supersuit/superskill` does not use "supersuit". A unit's own terms
+never count as a use, so `@supersuit/superskill` does not use "supersuit". A link's address never
+counts either; the link's words do. A unit's own terms
 section is not a use either. Listing a word in `knows` or `audience.knows` is a decision that the
 reader already has it, and it is the only way a unit may use a word before the unit that defines it.
 

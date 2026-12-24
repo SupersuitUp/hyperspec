@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.15.2 (2026-12-24)
+
+- **`sequence` no longer reads a link's address as prose.** A word a later lesson defines, found only
+  inside a web address, is not a use of the word. The link's own words still count.
+
+DETECTOR: Superskills From Zero linked a site whose name is a word Lesson 26 defines, and Lessons 4, 9
+and 22 failed `station-sequence-used-before-defined` with nothing on the page to rewrite.
+
+REMEDY: `proseOf` masks link targets, reference lines and bare addresses, keeping every line number.
+Tests: `test/station-sequence.test.mjs`.
+
 ## 0.15.1 (2026-12-09)
 
 - **`links` accepts `tel:` and `sms:` links that carry a number.** A book or page that ends with
